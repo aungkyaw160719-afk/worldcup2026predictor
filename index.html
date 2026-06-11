@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup 2026 · Bracket Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --orange:#FF5A00; --green:#00B050; --red:#FF1E43;
+  --card:#24292E;   --bg:#0f1115;    --bg2:#1a1e24;
+  --text:#F5F6F8;   --dim:rgba(245,246,248,0.45);
+  --border:rgba(245,246,248,0.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:radial-gradient(ellipse at 50% 20%,var(--bg2),var(--bg));min-height:100vh;color:var(--text);padding:22px 12px}
+.wrap{max-width:1900px;margin:0 auto}
+
+/* Header & Logos Styling */
+.header-container {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin-bottom:5px}
+.logo-top {height:90px;max-width:100%;width:auto;object-fit:contain}
+h1{font-size:clamp(1.2rem,2.8vw,1.9rem);font-weight:800;text-align:center;color:#fff;text-transform:uppercase;letter-spacing:2px;margin-top:5px}
+
+.sub{text-align:center;font-size:.82rem;color:var(--dim);margin-bottom:24px;font-weight:500;padding:0 10px}
+.tabs{display:flex;justify-content:center;gap:10px;margin-bottom:26px;flex-wrap:wrap}
+.tab{background:transparent;border:2px solid var(--orange);color:var(--orange);padding:8px 20px;font-weight:700;font-size:.82rem;cursor:pointer;border-radius:28px;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif}
+.tab.on,.tab:hover{background:var(--orange);color:#fff;box-shadow:0 4px 14px rgba(255,90,0,.38)}
+.page{display:none}.page.on{display:block}
+
+/* Hero Poster Section */
+.hero-banner {width:100%;max-width:550px;margin:0 auto 20px auto;display:block;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.5);border:1px solid var(--border)}
+
+/* ── GROUP STAGE ── */
+.notice{background:rgba(0,176,80,.07);border:1px solid rgba(0,176,80,.2);border-radius:8px;padding:10px 14px;font-size:.76rem;color:var(--dim);text-align:center;margin-bottom:16px}
+.notice strong{color:var(--green)}
+.go-btn{background:var(--green);color:#fff;border:none;padding:7px 18px;font-weight:700;font-size:.8rem;border-radius:16px;cursor:pointer;margin-top:7px;font-family:'Plus Jakarta Sans',sans-serif}
+.go-btn:hover{opacity:.88}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:16px}
+.gcard{background:var(--card);border-top:4px solid var(--green);border-radius:10px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.gtitle{color:#fff;font-weight:700;font-size:.98rem;text-align:center;padding-bottom:7px;margin-bottom:9px;border-bottom:1px solid var(--border)}
+.stable{width:100%;border-collapse:collapse;margin-bottom:9px;font-size:.71rem}
+.stable th{color:var(--orange);font-weight:700;padding:2px 4px;border-bottom:1px solid var(--border);text-align:left}
+.stable td{padding:3px 4px;font-weight:500}
+.stable tr.q td{color:#fff;font-weight:700}
+.stable tr.q td:first-child::before{content:'✓ ';color:var(--green)}
+.mrow{display:flex;justify-content:space-between;align-items:center;margin:5px 0;background:rgba(255,255,255,.04);padding:4px 6px;border-radius:6px}
+.tbtn{padding:5px 6px;background:transparent;border:1px solid rgba(245,246,248,.13);color:var(--text);cursor:pointer;border-radius:5px;width:45%;font-weight:600;font-size:.73rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;text-align:center}
+.tbtn:hover{background:rgba(255,255,255,.09)}
+.tbtn.sel{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+.vs{font-size:.66rem;font-weight:700;color:var(--dim);flex-shrink:0;padding:0 3px}
+
+/* ── BRACKET & MOBILE SWIPE CONTROLS ── */
+.scroll-hint {display:none;text-align:center;font-size:.72rem;color:var(--orange);background:rgba(255,90,0,0.08);padding:6px;border-radius:6px;margin-bottom:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.bracket-scroll{overflow-x:auto;overflow-y:auto;padding:8px 0 20px;-webkit-overflow-scrolling:touch}
+#bracketSvg{display:block}
+
+/* Responsive Overrides */
+@media (max-width: 768px) {
+  .scroll-hint {display:block}
+  .logo-top {height:75px}
+  .mbox {padding:24px}
+}
+
+/* ── MODAL ── */
+.modal{display:none;position:fixed;inset:0;background:rgba(8,10,14,.92);backdrop-filter:blur(10px);justify-content:center;align-items:center;z-index:300}
+.modal.open{display:flex}
+.mbox{background:var(--card);padding:34px;border-radius:14px;border:3px solid var(--orange);max-width:460px;width:90%;text-align:center}
+.mbox h2{font-size:1.25rem;color:#fff;margin-bottom:4px}
+.mwinner{font-size:1.35rem;color:var(--green);font-weight:800;margin:16px 0}
+.mclose{background:var(--red);color:#fff;border:none;padding:9px 24px;font-weight:700;border-radius:18px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif}
+footer{text-align:center;margin-top:36px;font-size:.73rem;font-weight:700;color:var(--dim);text-transform:uppercase;opacity:.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header-container">
+    <img src="—Pngtree—world cup 2026 soccer tournament_24190567.png" alt="FIFA World Cup 2026 Logo" class="logo-top">
+    <h1>World Cup 2026 · Bracket Predictor</h1>
+  </div>
+  <div class="sub">Pick group match winners → qualify teams → advance them to the championship</div>
+  
+  <div class="tabs">
+    <button class="tab on" id="tg" onclick="switchTab('gs')">① Group Stage</button>
+    <button class="tab"    id="tk" onclick="switchTab('ks')">② Knockout Bracket</button>
+  </div>
+
+  <div id="gs" class="page on">
+    <img src="—Pngtree—2026 world football championship golden_24115665.png" alt="2026 World Cup Campaign Banner" class="hero-banner">
+
+    <div class="notice">
+      Pick every match winner. Top 2 per group qualify for the Round of 32.<br>
+      <button class="go-btn" onclick="switchTab('ks')">View Knockout Bracket →</button>
+    </div>
+    <div class="groups" id="gcont"></div>
+  </div>
+
+  <div id="ks" class="page">
+    <div class="scroll-hint">← Swipe horizontally to explore bracket →</div>
+    <div class="bracket-scroll" id="bracketOuter">
+      <svg id="bracketSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="winModal">
+  <div class="mbox">
+    <h2>🏆 Prediction Complete!</h2>
+    <div class="mwinner" id="mwtxt"></div>
+    <button class="mclose" onclick="closeModal()">Close</button>
+  </div>
+</div>
+<footer>Created by AK</footer>
+
+<script>
+/* ═══════════════════════════════════
+   GROUP DATA
+═══════════════════════════════════ */
+const GF={
+  A:{teams:['Mexico','South Africa','South Korea','Czechia'],
+     matches:[['Mexico','South Africa'],['South Korea','Czechia'],['Mexico','South Korea'],['South Africa','Czechia'],['Mexico','Czechia'],['South Africa','South Korea']]},
+  B:{teams:['Canada','Switzerland','Qatar','Bosnia & Herz.'],
+     matches:[['Canada','Switzerland'],['Qatar','Bosnia & Herz.'],['Canada','Qatar'],['Switzerland','Bosnia & Herz.'],['Canada','Bosnia & Herz.'],['Switzerland','Qatar']]},
+  C:{teams:['Brazil','Morocco','Scotland','Haiti'],
+     matches:[['Brazil','Morocco'],['Scotland','Haiti'],['Brazil','Scotland'],['Morocco','Haiti'],['Brazil','Haiti'],['Morocco','Scotland']]},
+  D:{teams:['USA','Paraguay','Australia','Türkiye'],
+     matches:[['USA','Paraguay'],['Australia','Türkiye'],['USA','Australia'],['Paraguay','Türkiye'],['USA','Türkiye'],['Paraguay','Australia']]},
+  E:{teams:['Germany','Ecuador','Ivory Coast','Curaçao'],
+     matches:[['Germany','Ecuador'],['Ivory Coast','Curaçao'],['Germany','Ivory Coast'],['Ecuador','Curaçao'],['Germany','Curaçao'],['Ecuador','Ivory Coast']]},
+  F:{teams:['Netherlands','Sweden','Japan','Tunisia'],
+     matches:[['Netherlands','Sweden'],['Japan','Tunisia'],['Netherlands','Japan'],['Sweden','Tunisia'],['Netherlands','Tunisia'],['Sweden','Japan']]},
+  G:{teams:['Belgium','Egypt','Iran','New Zealand'],
+     matches:[['Belgium','Egypt'],['Iran','New Zealand'],['Belgium','Iran'],['Egypt','New Zealand'],['Belgium','New Zealand'],['Egypt','Iran']]},
+  H:{teams:['Spain','Uruguay','Saudi Arabia','Cabo Verde'],
+     matches:[['Spain','Uruguay'],['Saudi Arabia','Cabo Verde'],['Spain','Saudi Arabia'],['Uruguay','Cabo Verde'],['Spain','Cabo Verde'],['Uruguay','Saudi Arabia']]},
+  I:{teams:['France','Senegal','Norway','Iraq'],
+     matches:[['France','Senegal'],['Norway','Iraq'],['France','Norway'],['Senegal','Iraq'],['France','Iraq'],['Senegal','Norway']]},
+  J:{teams:['Argentina','Austria','Algeria','Jordan'],
+     matches:[['Argentina','Austria'],['Algeria','Jordan'],['Argentina','Algeria'],['Austria','Jordan'],['Argentina','Jordan'],['Austria','Algeria']]},
+  K:{teams:['Portugal','Colombia','Uzbekistan','DR Congo'],
+     matches:[['Portugal','Colombia'],['Uzbekistan','DR Congo'],['Portugal','Uzbekistan'],['Colombia','DR Congo'],['Portugal','DR Congo'],['Colombia','Uzbekistan']]},
+  L:{teams:['England','Croatia','Ghana','Panama'],
+     matches:[['England','Croatia'],['Ghana','Panama'],['England','Ghana'],['Croatia','Panama'],['England','Panama'],['Croatia','Ghana']]}
+};
+const pts={},rank={},matchWin={};
+Object.keys(GF).forEach(g=>{
+  pts[g]={};GF[g].teams.forEach(t=>pts[g][t]=0);rank[g]=[...GF[g].teams];
+});
+
+/* ═══════════════════════════════════
+   BRACKET DATA
+═══════════════════════════════════ */
+const R32_ORDER=[
+  {id:'M74', l1:'Group E 1st',   l2:'Best 3rd Place', k1:'E1',k2:'E3'},
+  {id:'M77', l1:'Group I 1st',   l2:'Best 3rd Place', k1:'I1',k2:'I3'},
+  {id:'M73', l1:'Group A 2nd',   l2:'Group B 2nd',    k1:'A2',k2:'B2'},
+  {id:'M75', l1:'Group F 1st',   l2:'Group C 2nd',    k1:'F1',k2:'C2'},
+  {id:'M83', l1:'Group K 2nd',   l2:'Group L 2nd',    k1:'K2',k2:'L2'},
+  {id:'M84', l1:'Group H 1st',   l2:'Group J 2nd',    k1:'H1',k2:'J2'},
+  {id:'M81', l1:'Group D 1st',   l2:'Best 3rd Place', k1:'D1',k2:'D3'},
+  {id:'M82', l1:'Group G 1st',   l2:'Best 3rd Place', k1:'G1',k2:'G3'},
+  {id:'M76', l1:'Group C 1st',   l2:'Group F 2nd',    k1:'C1',k2:'F2'},
+  {id:'M78', l1:'Group E 2nd',   l2:'Group I 2nd',    k1:'E2',k2:'I2'},
+  {id:'M79', l1:'Group A 1st',   l2:'Best 3rd Place', k1:'A1',k2:'A3'},
+  {id:'M80', l1:'Group L 1st',   l2:'Best 3rd Place', k1:'L1',k2:'L3'},
+  {id:'M86', l1:'Group J 1st',   l2:'Group H 2nd',    k1:'J1',k2:'H2'},
+  {id:'M88', l1:'Group D 2nd',   l2:'Group G 2nd',    k1:'D2',k2:'G2'},
+  {id:'M85', l1:'Group B 1st',   l2:'Best 3rd Place', k1:'B1',k2:'B3'},
+  {id:'M87', l1:'Group K 1st',   l2:'Best 3rd Place', k1:'K1',k2:'K3'},
+];
+
+const R16=[
+  {id:'M89',s1:'M74',s2:'M77'},
+  {id:'M90',s1:'M73',s2:'M75'},
+  {id:'M93',s1:'M83',s2:'M84'},
+  {id:'M94',s1:'M81',s2:'M82'},
+  {id:'M91',s1:'M76',s2:'M78'},
+  {id:'M92',s1:'M79',s2:'M80'},
+  {id:'M95',s1:'M86',s2:'M88'},
+  {id:'M96',s1:'M85',s2:'M87'},
+];
+
+const QF=[
+  {id:'M97', s1:'M89',s2:'M90'},
+  {id:'M98', s1:'M93',s2:'M94'},
+  {id:'M99', s1:'M91',s2:'M92'},
+  {id:'M100',s1:'M95',s2:'M96'},
+];
+
+const SF=[
+  {id:'M101',s1:'M97', s2:'M98'},
+  {id:'M102',s1:'M99', s2:'M100'},
+];
+
+const FIN=[
+  {id:'M104',s1:'M101',s2:'M102'},
+];
+
+const NEXT={};
+function linkNext(cfg){
+  cfg.forEach((m,i)=>{
+    if(m.s1) NEXT[m.s1]={next:m.id,slot:1};
+    if(m.s2) NEXT[m.s2]={next:m.id,slot:2};
+  });
+}
+[R16,QF,SF,FIN].forEach(linkNext);
+
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+const winnerOf={};
+const teamInSlot={};
+
+/* ═══════════════════════════════════
+   SVG BRACKET LAYOUT
+═══════════════════════════════════ */
+const BOX_W   = 190;
+const BOX_H   = 56;
+const SLOT_H  = 26;
+const SLOT_G  = 4;
+const R32_SEP = 22;
+const COL_GAP = 60;
+
+const COL_X={
+  R32: 50,
+  R16: 50 + BOX_W + COL_GAP,
+  QF:  50 + 2*(BOX_W+COL_GAP),
+  SF:  50 + 3*(BOX_W+COL_GAP),
+  FIN: 50 + 4*(BOX_W+COL_GAP),
+};
+
+const TOP_PAD = 52;
+const R32Y = R32_ORDER.map((_,i)=> TOP_PAD + i*(BOX_H+R32_SEP));
+
+const POS={};
+R32_ORDER.forEach((m,i)=>{ POS[m.id]={x:COL_X.R32, y:R32Y[i]}; });
+
+function midY(id1,id2){ return (POS[id1].y + BOX_H/2 + POS[id2].y + BOX_H/2)/2 - BOX_H/2; }
+
+R16.forEach(m=>{ POS[m.id]={x:COL_X.R16, y:midY(m.s1,m.s2)}; });
+QF.forEach(m=>{  POS[m.id]={x:COL_X.QF,  y:midY(m.s1,m.s2)}; });
+SF.forEach(m=>{  POS[m.id]={x:COL_X.SF,  y:midY(m.s1,m.s2)}; });
+FIN.forEach(m=>{ POS[m.id]={x:COL_X.FIN, y:midY(m.s1,m.s2)}; });
+
+const SVG_W = COL_X.FIN + BOX_W + 50;
+const SVG_H = Math.max(...Object.values(POS).map(p=>p.y+BOX_H)) + 40;
+
+/* ═══════════════════════════════════
+   SVG HELPERS
+═══════════════════════════════════ */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs){
+  const e=document.createElementNS(NS,tag);
+  Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
+  return e;
+}
+function txt(content,attrs,parent){
+  const t=document.createElementNS(NS,'text');
+  Object.entries(attrs).forEach(([k,v])=>t.setAttribute(k,v));
+  t.textContent=content;
+  parent.appendChild(t);
+  return t;
+}
+
+/* ═══════════════════════════════════
+   BUILD SVG BRACKET
+═══════════════════════════════════ */
+let svgBuilt=false;
+
+function buildSVG(){
+  svgBuilt=true;
+  const svg=document.getElementById('bracketSvg');
+  svg.innerHTML='';
+  svg.setAttribute('width',SVG_W);
+  svg.setAttribute('height',SVG_H);
+  svg.setAttribute('viewBox',`0 0 ${SVG_W} ${SVG_H}`);
+  svg.style.minWidth=SVG_W+'px';
+
+  svg.appendChild(el('rect',{x:0,y:0,width:SVG_W,height:SVG_H,fill:'#0f1115'}));
+
+  const COLS=[
+    {label:'Round of 32',   x:COL_X.R32},
+    {label:'Round of 16',   x:COL_X.R16},
+    {label:'Quarter-finals',x:COL_X.QF},
+    {label:'Semi-finals',   x:COL_X.SF},
+    {label:'Final',         x:COL_X.FIN},
+  ];
+  COLS.forEach(c=>{
+    txt(c.label,{
+      x:c.x+BOX_W/2, y:32,
+      'text-anchor':'middle','dominant-baseline':'central',
+      fill:'#FFFFFF','font-family':'Plus Jakarta Sans,sans-serif',
+      'font-size':'12','font-weight':'700','letter-spacing':'1',
+      'text-transform':'uppercase'
+    },svg);
+  });
+
+  const connG=el('g',{id:'conn-g'});svg.appendChild(connG);
+
+  function drawConn(srcId,dstId,live){
+    const s=POS[srcId],d=POS[dstId];
+    const x1=s.x+BOX_W, y1=s.y+BOX_H/2;
+    const x2=d.x,       y2=d.y+BOX_H/2;
+    const midX=(x1+x2)/2;
+    const color=live?'#00B050':'rgba(245,246,248,0.13)';
+    const width=live?1.8:1.1;
+    const path=el('path',{
+      d:`M${x1},${y1} H${midX} V${y2} H${x2}`,
+      fill:'none',stroke:color,'stroke-width':width,
+      'stroke-linecap':'round','stroke-linejoin':'round',
+      id:`conn-${srcId}-${dstId}`
+    });
+    connG.appendChild(path);
+  }
+
+  [...R16,...QF,...SF,...FIN].forEach(m=>{
+    drawConn(m.s1, m.id, !!winnerOf[m.s1]);
+    drawConn(m.s2, m.id, !!winnerOf[m.s2]);
+  });
+
+  const boxG=el('g',{id:'box-g'});svg.appendChild(boxG);
+
+  function drawMatch(matchId, label1, label2){
+    const {x,y}=POS[matchId];
+    const isFinal=(matchId==='M104');
+    const accentColor=isFinal?'#FF5A00':'#FF1E43';
+
+    const g=el('g',{id:'mg-'+matchId});
+
+    g.appendChild(el('rect',{x,y,width:BOX_W,height:BOX_H,rx:6,
+      fill:'#24292E',stroke:accentColor,'stroke-width':isFinal?2:1.5}));
+
+    drawSlot(g,matchId,1,x,y,label1);
+    g.appendChild(el('line',{
+      x1:x+6,y1:y+SLOT_H+SLOT_G/2,x2:x+BOX_W-6,y2:y+SLOT_H+SLOT_G/2,
+      stroke:'rgba(245,246,248,0.08)','stroke-width':1
+    }));
+    drawSlot(g,matchId,2,x,y+SLOT_H+SLOT_G,label2);
+
+    boxG.appendChild(g);
+  }
+
+  function drawSlot(parent,matchId,slot,x,y,placeholder){
+    const key=`${matchId}-${slot}`;
+    const team=teamInSlot[key]||null;
+    const isWin=winnerOf[matchId]&&winnerOf[matchId]===team;
+    const label=team||placeholder;
+    const color=isWin?'#00B050':team?'rgba(255,255,255,0.08)':'transparent';
+    const textColor=isWin?'#fff':team?'#F5F6F8':'rgba(245,246,248,0.35)';
+    const fw=isWin?700:600;
+
+    parent.appendChild(el('rect',{
+      x:x+2,y:y+1,width:BOX_W-4,height:SLOT_H-2,rx:4,
+      fill:color,id:`sr-${matchId}-${slot}`,
+      style:'cursor:pointer',
+      onclick:`slotClick('${matchId}',${slot})`
+    }));
+
+    const t=el('text',{
+      x:x+10,y:y+SLOT_H/2,
+      'dominant-baseline':'central',
+      fill:textColor,'font-family':'Plus Jakarta Sans,sans-serif',
+      'font-size':'11.5','font-weight':fw,
+      id:`st-${matchId}-${slot}`,
+      style:'cursor:pointer',
+      onclick:`slotClick('${matchId}',${slot})`
+    });
+    t.textContent=label;
+    parent.appendChild(t);
+  }
+
+  R32_ORDER.forEach(m=>drawMatch(m.id,m.l1,m.l2));
+  R16.forEach(m=>drawMatch(m.id,`W: ${m.s1.replace('M','M')}`,`W: ${m.s2.replace('M','M')}`));
+  QF.forEach(m=>drawMatch(m.id,`W: ${m.s1}`,`W: ${m.s2}`));
+  SF.forEach(m=>drawMatch(m.id,`W: ${m.s1}`,`W: ${m.s2}`));
+  FIN.forEach(m=>drawMatch(m.id,`W: ${m.s1}`,`W: ${m.s2}`));
+
+  refreshSVGSlots();
+}
+
+function refreshSVGSlots(){
+  if(!svgBuilt) return;
+
+  R32_ORDER.forEach(m=>{
+    if(!winnerOf[m.id]){
+      teamInSlot[`${m.id}-1`]=resolveGroup(m.k1);
+      teamInSlot[`${m.id}-2`]=resolveGroup(m.k2);
+    }
+  });
+
+  const allMatches=[...R32_ORDER,...R16,...QF,...SF,...FIN];
+  allMatches.forEach(m=>{
+    updateSlotDOM(m.id,1);
+    updateSlotDOM(m.id,2);
+  });
+
+  [...R16,...QF,...SF,...FIN].forEach(m=>{
+    repaintConn(m.s1,m.id);
+    repaintConn(m.s2,m.id);
+  });
+}
+
+function repaintConn(srcId,dstId){
+  const p=document.getElementById(`conn-${srcId}-${dstId}`);
+  if(!p) return;
+  const live=!!winnerOf[srcId];
+  p.setAttribute('stroke',live?'#00B050':'rgba(245,246,248,0.13)');
+  p.setAttribute('stroke-width',live?1.8:1.1);
+}
+
+function updateSlotDOM(matchId,slot){
+  const key=`${matchId}-${slot}`;
+  const team=teamInSlot[key]||null;
+  const isWin=winnerOf[matchId]&&winnerOf[matchId]===team;
+  const label=team||getPlaceholder(matchId,slot);
+  const color=isWin?'#00B050':team?'rgba(255,255,255,0.08)':'transparent';
+  const textColor=isWin?'#fff':team?'#F5F6F8':'rgba(245,246,248,0.35)';
+
+  const r=document.getElementById(`sr-${matchId}-${slot}`);
+  const t=document.getElementById(`st-${matchId}-${slot}`);
+  if(r) r.setAttribute('fill',color);
+  if(t){ t.setAttribute('fill',textColor);t.setAttribute('font-weight',isWin?700:600);t.textContent=label; }
+}
+
+function getPlaceholder(matchId,slot){
+  const r32=R32_ORDER.find(m=>m.id===matchId);
+  if(r32) return slot===1?r32.l1:r32.l2;
+  const r16=R16.find(m=>m.id===matchId);
+  if(r16) return `W: ${slot===1?r16.s1:r16.s2}`;
+  const qf=QF.find(m=>m.id===matchId);
+  if(qf)  return `W: ${slot===1?qf.s1:qf.s2}`;
+  const sf=SF.find(m=>m.id===matchId);
+  if(sf)  return `W: ${slot===1?sf.s1:sf.s2}`;
+  const fn=FIN.find(m=>m.id===matchId);
+  if(fn)  return `W: ${slot===1?fn.s1:fn.s2}`;
+  return '—';
+}
+
+/* ═══════════════════════════════════
+   SLOT CLICK — advance winner
+═══════════════════════════════════ */
+function slotClick(matchId,slot){
+  const team=teamInSlot[`${matchId}-${slot}`];
+  if(!team) return;
+
+  if(matchId==='M104'){
+    winnerOf[matchId]=team;
+    updateSlotDOM(matchId,1);updateSlotDOM(matchId,2);
+    document.getElementById('mwtxt').textContent='🏆 '+team+' are your World Cup Champions!';
+    document.getElementById('winModal').classList.add('open');
+    return;
+  }
+
+  if(winnerOf[matchId]===team){
+    winnerOf[matchId]=null;
+    cascadeClear(matchId);
+    updateSlotDOM(matchId,1);updateSlotDOM(matchId,2);
+    repaintConn_from(matchId);
+    return;
+  }
+
+  winnerOf[matchId]=team;
+  updateSlotDOM(matchId,1);updateSlotDOM(matchId,2);
+
+  const nx=NEXT[matchId];
+  if(nx){
+    const prevWinner=winnerOf[nx.next];
+    if(prevWinner){
+      winnerOf[nx.next]=null;
+      cascadeClear(nx.next);
+    }
+    teamInSlot[`${nx.next}-${nx.slot}`]=team;
+    updateSlotDOM(nx.next,1);updateSlotDOM(nx.next,2);
+    repaintConn_from(matchId);
+  }
+}
+
+// Cascade clear system safely cleans unpicked branches downstream
+function cascadeClear(matchId){
+  const nx=NEXT[matchId];if(!nx) return;
+  const nid=nx.next;
+  teamInSlot[`${nid}-${nx.slot}`]=null;
+  if(winnerOf[nid]){winnerOf[nid]=null;cascadeClear(nid);}
+  updateSlotDOM(nid,1);updateSlotDOM(nid,2);
+  repaintConn_from(nid);
+}
+
+function repaintConn_from(matchId){
+  const nx=NEXT[matchId];
+  if(nx) repaintConn(matchId,nx.next);
+  [...R16,...QF,...SF,...FIN].forEach(m=>{
+    if(m.s1===matchId) repaintConn(m.s1,m.id);
+    if(m.s2===matchId) repaintConn(m.s2,m.id);
+  });
+}
+
+/* ═══════════════════════════════════
+   GROUP STAGE
+═══════════════════════════════════ */
+function initGroups(){
+  const cont=document.getElementById('gcont');cont.innerHTML='';
+  Object.keys(GF).forEach(g=>{
+    const card=document.createElement('div');card.className='gcard';card.id='gc-'+g;
+    card.innerHTML=`<div class="gtitle">Group ${g}</div><div id="st-${g}">${standings(g)}</div>`;
+    GF[g].matches.forEach(([a,b],i)=>{
+      const row=document.createElement('div');row.className='mrow';
+      row.innerHTML=`<button class="tbtn" onclick="pick('${g}',${i},'${a}','${b}',this)">${a}</button>
+        <span class="vs">VS</span>
+        <button class="tbtn" onclick="pick('${g}',${i},'${b}','${a}',this)">${b}</button>`;
+      card.appendChild(row);
+    });
+    cont.appendChild(card);
+  });
+}
+
+function standings(g){
+  const s=[...GF[g].teams].sort((a,b)=>(pts[g][b]||0)-(pts[g][a]||0));
+  rank[g]=s;
+  return `<table class="stable"><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>
+    ${s.map((t,i)=>`<tr class="${i<2?'q':''}"><td>${i+1}</td><td>${t}</td><td>${pts[g][t]||0}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function pick(g,idx,w,l,btn){
+  btn.parentElement.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const key=g+'-'+idx,prev=matchWin[key];
+  if(prev) pts[g][prev]=Math.max(0,(pts[g][prev]||0)-3);
+  pts[g][w]=(pts[g][w]||0)+3;matchWin[key]=w;
+  document.getElementById('st-'+g).innerHTML=standings(g);
+  refreshSVGSlots();
+}
+
+function hasAnyPick(g){return Object.keys(matchWin).some(k=>k.startsWith(g+'-'));}
+function resolveGroup(key){
+  const g=key.slice(0,-1),pos=parseInt(key.slice(-1))-1;
+  if(!hasAnyPick(g)) return null;
+  return rank[g][pos]||null;
+}
+
+/* ═══════════════════════════════════
+   TAB SWITCH
+═══════════════════════════════════ */
+function switchTab(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.getElementById(id==='gs'?'tg':'tk').classList.add('on');
+  if(id==='ks'){ if(!svgBuilt) buildSVG(); else refreshSVGSlots(); }
+}
+
+function closeModal(){
+  document.getElementById('winModal').classList.remove('open');
+}
+
+window.onload=()=>{ initGroups(); buildSVG(); };
+</script>
+</body>
+</html>
